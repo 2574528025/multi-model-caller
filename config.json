@@ -1,0 +1,95 @@
+{
+  "name": "multi-model-caller",
+  "display_name": "多模调用",
+  "version": "2.1.0",
+  "scope": "WorkBuddy 官方内置模型：hy4.1-flash / deepseek-v4.1-flash / glm-5.3-flash（限时免费）",
+  "dispatcher": {
+    "mode": "in-session-commander-only",
+    "recommended_model": "deepseek-v4.1-flash",
+    "recommended_reason": "三者中输入上下文 1,000,000（并列最高）、输出 128,000、推理档位支持 max（比 hy4.1-flash 固定的 high 更高）、DeepSeek V4.1 复杂拆解与验收能力最强；适合只做任务拆解/派单/汇总/验收/集成，不亲自施工",
+    "fallback_commander": "glm-5.3-flash",
+    "fallback_reason": "同为 1,000,000 上下文、131,072 输出、effort 支持 max，若 DeepSeek 限流时可临时担任主调度",
+    "current_session_model_env": "CODEBUDDY_CURRENT_MODEL_ID",
+    "rule": "主对话模型只负责调度指挥与集成验收；不直接写业务代码；并发施工由多个独立上下文的子代理进程或配置好的官方模型 API 承担"
+  },
+  "max_capability_policy": {
+    "principle": "子模型智能度与上下文无裁剪拉满：推理档位取各模型 supportedEfforts 最高档，上下文窗口取 supportedLengths 最大值，输出预算取官方 maxOutputTokens；不静默截断输入",
+    "request_context_window": true,
+    "request_reasoning_effort_max": true,
+    "temperature": "omit",
+    "temperature_note": "不覆盖服务端默认温度，避免干扰推理模型；如需确定性可在任务级单独设置"
+  },
+  "seats": [
+    {
+      "seat": "hy4.1-flash",
+      "display_name": "Hy4.1 flash",
+      "official_model_id": "hy4.1-flash",
+      "vendor": "Hunyuan",
+      "max_input_tokens": 960000,
+      "context_window_max": 960000,
+      "context_window_supported": [300000, 600000, 960000],
+      "max_output_tokens": 64000,
+      "reasoning": {"only_reasoning": true, "can_disable_thinking": false, "default_effort": "high", "supported_efforts": ["high"], "max_effort": "high"},
+      "credits": "x0.03",
+      "best_for": "前端/产品文案/结构化整理/大规模上下文梳理",
+      "note": "官方默认模型，推理档位锁定 high（不可设 max）；上下文上限 960k，略低于另两席的 1M"
+    },
+    {
+      "seat": "deepseek-v4.1-flash",
+      "display_name": "DeepSeek-V4.1-Flash",
+      "official_model_id": "deepseek-v4.1-flash",
+      "vendor": "DeepSeek",
+      "max_input_tokens": 1000000,
+      "context_window_max": 1000000,
+      "context_window_supported": [300000, 600000, 1000000],
+      "max_output_tokens": 128000,
+      "reasoning": {"only_reasoning": true, "can_disable_thinking": true, "default_effort": "high", "supported_efforts": ["low", "high", "max"], "max_effort": "max"},
+      "credits": "x0.11",
+      "best_for": "核心业务逻辑/算法/复杂排障/架构设计",
+      "note": "1M 上下文 + max 推理 + 128k 输出，综合智能度最高"
+    },
+    {
+      "seat": "glm-5.3-flash",
+      "display_name": "GLM-5.3-Flash",
+      "official_model_id": "glm-5.3-flash",
+      "vendor": "Zhipu",
+      "max_input_tokens": 1000000,
+      "context_window_max": 1000000,
+      "context_window_supported": [300000, 600000, 1000000],
+      "max_output_tokens": 131072,
+      "reasoning": {"only_reasoning": true, "can_disable_thinking": false, "default_effort": "high", "supported_efforts": ["low", "high", "max"], "max_effort": "max"},
+      "credits": "x0.08",
+      "best_for": "测试/文档/交叉验证/视觉理解与专业任务",
+      "note": "1M 上下文 + max 推理 + 131,072 输出上限，原生多模态"
+    }
+  ],
+  "endpoint": {
+    "user_config": "~/.workbuddy/multi-model-caller/endpoints.json",
+    "env_prefix": "TRI_AI_SQUAD_",
+    "note": "官方内置模型由 WorkBuddy 客户端登录态托管，技能不内置或解密任何客户端凭证。引擎 A（默认）走原生 Agent 子代理并发，零额外风控；引擎 B 用于用户自行配置的 OpenAI 兼容官方模型端点，端点与 Key 由用户写入 user_config 或环境变量，严禁把 Key 写进技能目录",
+    "strict_catalog_check": false,
+    "catalog_cache_ttl_sec": 120
+  },
+  "rate_limit": {
+    "max_concurrency": 9,
+    "hard_concurrency_cap": 12,
+    "per_model_concurrency": 3,
+    "min_dispatch_interval_sec": 0.8,
+    "dispatch_jitter_ratio": 0.3,
+    "max_requests_per_minute": 45,
+    "backoff_base_sec": 3.0,
+    "backoff_max_sec": 24.0,
+    "max_net_retries": 1,
+    "max_total_attempts": 3,
+    "degrade_on_429": true,
+    "circuit_breaker_429_count": 3,
+    "circuit_breaker_cooldown_sec": 60,
+    "auth_503_fast_fail": true
+  },
+  "timeout_sec": 240,
+  "task_deadline_sec": 900,
+  "max_tokens": "max",
+  "max_tokens_cap": 131072,
+  "heartbeat_sec": 15,
+  "max_resume_rounds": 2
+}
